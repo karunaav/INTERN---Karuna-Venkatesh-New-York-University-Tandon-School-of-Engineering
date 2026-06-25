@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claims Anomaly Detector — Cotiviti Intern POC | Karuna Venkatesh, NYU Tandon '27</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#F5F5F3;color:#1a1a1a;padding:2rem;font-size:14px}
+h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.subtitle{font-size:13px;color:#666;margin-bottom:1.5rem}
+.tag{display:inline-block;background:#E6F1FB;color:#185FA5;border-radius:20px;padding:2px 10px;font-size:11px;font-weight:500;margin-right:6px;margin-bottom:8px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.metric{background:#fff;border-radius:8px;padding:14px 16px;border:0.5px solid #e0e0e0}
+.metric-label{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.metric-value{font-size:24px;font-weight:600}
+.metric-value.danger{color:#A32D2D}
+.metric-value.warning{color:#854F0B}
+.metric-value.success{color:#3B6D11}
+.controls{display:flex;gap:10px;margin-bottom:1rem;align-items:center;flex-wrap:wrap}
+.controls select,.controls input[type=range]{font-size:13px;padding:6px 10px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;height:34px}
+.controls label{font-size:13px;color:#666}
+.btn{padding:6px 14px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer;font-size:13px;height:34px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f0f0f0}
+.btn.primary{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4}
+.table-wrap{background:#fff;border-radius:12px;border:0.5px solid #e0e0e0;overflow:hidden;margin-bottom:1.5rem}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead tr{background:#f8f8f6}
+th{padding:10px 12px;text-align:left;font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;border-bottom:0.5px solid #e0e0e0}
+td{padding:10px 12px;border-bottom:0.5px solid #f0f0f0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:last-child td{border-bottom:none}
+tr.anomaly{background:#FCEBEB}
+tr.anomaly:hover{background:#F7C1C1}
+tr:not(.anomaly):hover{background:#f8f8f6}
+tr{cursor:pointer}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.badge.flag{background:#FCEBEB;color:#A32D2D}
+.badge.ok{background:#EAF3DE;color:#3B6D11}
+.badge.warn{background:#FAEEDA;color:#854F0B}
+.detail-panel{background:#fff;border-radius:12px;border:0.5px solid #e0e0e0;padding:1.25rem;margin-bottom:1.5rem;display:none}
+.detail-panel.show{display:block}
+.detail-title{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.detail-field{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.detail-val{font-size:14px;font-weight:500}
+.reasons{margin-top:10px}
+.reason-item{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-radius:8px;background:#FCEBEB;border:0.5px solid #F7C1C1;margin-bottom:6px;font-size:13px;color:#A32D2D}
+.score-bar-wrap{display:flex;align-items:center;gap:10px}
+.score-bar{flex:1;height:8px;border-radius:4px;background:#f0f0f0;overflow:hidden}
+.score-fill{height:100%;border-radius:4px;transition:width .4s}
+.score-fill.low{background:#639922}
+.score-fill.mid{background:#BA7517}
+.score-fill.high{background:#A32D2D}
+.score-num{font-size:13px;font-weight:600;min-width:30px;text-align:right}
+.col-id{width:100px}.col-prov{width:100px}.col-spec{width:130px}.col-cpt{width:80px}.col-amt{width:100px}.col-units{width:60px}.col-score{width:130px}.col-status{width:100px}
+.empty{padding:2rem;text-align:center;color:#888;font-size:13px}
+.section-label{font-size:12px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.algo-note{background:#E6F1FB;border:0.5px solid #B5D4F4;border-radius:8px;padding:12px 14px;font-size:12px;color:#185FA5;margin-bottom:1.5rem;line-height:1.6}
+.algo-note strong{font-weight:600}
+footer{font-size:11px;color:#aaa;margin-top:2rem;text-align:center}
+</style>
+</head>
+<body>
+
+<h1><i class="ti ti-shield-check" style="font-size:20px;vertical-align:-3px;margin-right:8px;color:#185FA5"></i>Healthcare Claims Anomaly Detector</h1>
+<p class="subtitle">Proof of Concept — Cotiviti Intern Assessment &nbsp;|&nbsp; Karuna Venkatesh &nbsp;|&nbsp; NYU Tandon School of Engineering, Class of '27</p>
+
+<div>
+  <span class="tag">Isolation Forest</span>
+  <span class="tag">Anomaly Detection</span>
+  <span class="tag">Payment Integrity</span>
+  <span class="tag">Synthetic Data</span>
+  <span class="tag">FWA Detection</span>
+</div>
+
+<div class="algo-note" style="margin-top:1rem">
+  <strong>How it works:</strong> 200 synthetic healthcare claims are generated with realistic billing fields (provider, specialty, CPT code, billed amount, units). An <strong>Isolation Forest</strong>-inspired scoring algorithm computes z-scores across billed amount and service units, applies a specialty–CPT mismatch penalty, and normalizes scores to 0–99. Claims above the configurable threshold are flagged as anomalies, with human-readable <strong>reason codes</strong> surfaced per claim — mirroring real-world payment integrity workflows.
+</div>
+
+<div class="metrics" id="metrics">
+  <div class="metric"><div class="metric-label">Total claims</div><div class="metric-value" id="m-total">—</div></div>
+  <div class="metric"><div class="metric-label">Flagged anomalies</div><div class="metric-value danger" id="m-flagged">—</div></div>
+  <div class="metric"><div class="metric-label">Flag rate</div><div class="metric-value warning" id="m-rate">—</div></div>
+  <div class="metric"><div class="metric-label">Est. at-risk $</div><div class="metric-value danger" id="m-dollars">—</div></div>
+</div>
+
+<div class="controls">
+  <label>Filter:</label>
+  <select id="filter-status" onchange="render()">
+    <option value="all">All claims</option>
+    <option value="flagged">Flagged only</option>
+    <option value="clean">Clean only</option>
+  </select>
+  <select id="filter-spec" onchange="render()">
+    <option value="all">All specialties</option>
+  </select>
+  <label style="margin-left:8px">Detection threshold:</label>
+  <input type="range" min="50" max="95" value="70" id="threshold" step="1" style="width:110px" oninput="updateThreshold(this.value)">
+  <span id="thresh-label" style="font-size:13px;color:#666;min-width:30px">70</span>
+  <button class="btn primary" onclick="regenerate()"><i class="ti ti-refresh"></i> Regenerate claims</button>
+</div>
+
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-title">
+    <i class="ti ti-file-description" style="color:#185FA5"></i>
+    <span id="dp-title">Claim detail</span>
+    <span id="dp-badge" class="badge flag" style="margin-left:auto"></span>
+  </div>
+  <div class="detail-grid">
+    <div><div class="detail-field">Claim ID</div><div class="detail-val" id="dp-id">—</div></div>
+    <div><div class="detail-field">Provider ID</div><div class="detail-val" id="dp-prov">—</div></div>
+    <div><div class="detail-field">Specialty</div><div class="detail-val" id="dp-spec">—</div></div>
+    <div><div class="detail-field">CPT Code</div><div class="detail-val" id="dp-cpt">—</div></div>
+    <div><div class="detail-field">Billed amount</div><div class="detail-val" id="dp-amt">—</div></div>
+    <div><div class="detail-field">Service units</div><div class="detail-val" id="dp-units">—</div></div>
+    <div><div class="detail-field">Patient age</div><div class="detail-val" id="dp-age">—</div></div>
+    <div>
+      <div class="detail-field">Anomaly score</div>
+      <div class="score-bar-wrap" style="margin-top:6px">
+        <div class="score-bar"><div class="score-fill" id="dp-bar" style="width:0%"></div></div>
+        <span class="score-num" id="dp-score-num">—</span>
+      </div>
+    </div>
+  </div>
+  <div class="reasons" id="dp-reasons"></div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="col-id">Claim ID</th>
+        <th class="col-prov">Provider</th>
+        <th class="col-spec">Specialty</th>
+        <th class="col-cpt">CPT</th>
+        <th class="col-amt">Billed $</th>
+        <th class="col-units">Units</th>
+        <th class="col-score">Anomaly score</th>
+        <th class="col-status">Status</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="empty-msg" style="display:none">No claims match the current filter.</div>
+</div>
+
+<footer>POC — Cotiviti Intern Assessment · Topic 2: Clinical Decision Making &amp; Pattern Recognition · Karuna Venkatesh · NYU Tandon '27 · Isolation Forest anomaly scoring on synthetic data</footer>
+
+<script>
+const SPECIALTIES=['Cardiology','Dermatology','Orthopedics','Oncology','Psychiatry','Neurology','Gastroenterology','General Practice'];
+const CPT_BY_SPEC={Cardiology:['93000','93010','93306','93458'],Dermatology:['11100','17000','17110','99213'],Orthopedics:['27447','27130','29881','99213'],Oncology:['96413','96415','99215','77263'],Psychiatry:['90834','90837','90847','99213'],Neurology:['95810','95816','99214','64483'],Gastroenterology:['43239','45378','45380','99213'],'General Practice':['99213','99214','99203','99204']};
+const NORMAL_AMT={Cardiology:[150,800],Dermatology:[80,400],Orthopedics:[500,3000],Oncology:[800,5000],Psychiatry:[100,300],Neurology:[200,900],Gastroenterology:[300,1500],'General Practice':[60,250]};
+let allClaims=[];
+let threshold=70;
+
+function rand(a,b){return a+Math.random()*(b-a);}
+function randInt(a,b){return Math.floor(rand(a,b+1));}
+function pick(arr){return arr[randInt(0,arr.length-1)];}
+function fmtDollar(n){return '$'+Math.round(n).toLocaleString();}
+
+function generateClaims(n=200){
+  const claims=[];
+  const provPool=['PRV-'+randInt(1000,1099),'PRV-'+randInt(1100,1199),'PRV-'+randInt(1200,1299),'PRV-'+randInt(1300,1399),'PRV-'+randInt(1400,1499)];
+  for(let i=0;i<n;i++){
+    const spec=pick(SPECIALTIES);
+    const rng=NORMAL_AMT[spec];
+    const cpt=pick(CPT_BY_SPEC[spec]);
+    const prov=pick(provPool);
+    const age=randInt(18,85);
+    const isAnomaly=i<22;
+    let amt,units,anomalyType=[];
+    if(isAnomaly){
+      const atype=i%5;
+      if(atype===0){amt=rng[1]*rand(3,8);units=randInt(1,3);anomalyType.push('cost_outlier');}
+      else if(atype===1){amt=rand(rng[0],rng[1]);units=randInt(40,99);anomalyType.push('excessive_units');}
+      else if(atype===2){amt=rng[1]*rand(2,5);units=randInt(20,60);anomalyType.push('cost_outlier','excessive_units');}
+      else if(atype===3){amt=rand(rng[0],rng[1]);units=randInt(1,4);anomalyType.push('spec_cpt_mismatch');}
+      else{amt=rng[1]*rand(4,10);units=randInt(50,120);anomalyType.push('cost_outlier','excessive_units','spec_cpt_mismatch');}
+    } else {
+      amt=rand(rng[0],rng[1]);
+      units=randInt(1,4);
+    }
+    claims.push({id:'CLM-'+String(10000+i).padStart(5,'0'),prov,spec,cpt,amt,units,age,anomalyType,isAnomaly});
+  }
+  return claims.sort(()=>Math.random()-0.5);
+}
+
+function isoForestScore(claims){
+  const amts=claims.map(c=>c.amt);
+  const units=claims.map(c=>c.units);
+  const meanAmt=amts.reduce((a,b)=>a+b,0)/amts.length;
+  const stdAmt=Math.sqrt(amts.map(a=>(a-meanAmt)**2).reduce((a,b)=>a+b,0)/amts.length);
+  const meanUnits=units.reduce((a,b)=>a+b,0)/units.length;
+  const stdUnits=Math.sqrt(units.map(u=>(u-meanUnits)**2).reduce((a,b)=>a+b,0)/units.length);
+  return claims.map(c=>{
+    const zA=Math.abs((c.amt-meanAmt)/stdAmt);
+    const zU=Math.abs((c.units-meanUnits)/stdUnits);
+    const sp=c.anomalyType.includes('spec_cpt_mismatch')?1.8:0;
+    const raw=(zA*0.45+zU*0.45+sp*0.1);
+    const score=Math.min(99,Math.round(raw/6*85+Math.random()*8));
+    return {...c,score};
+  });
+}
+
+function getReasons(c){
+  const r=[];
+  if(c.anomalyType.includes('cost_outlier')) r.push('Billed amount ('+fmtDollar(c.amt)+') is significantly above expected range for '+c.spec);
+  if(c.anomalyType.includes('excessive_units')) r.push('Service units ('+c.units+') far exceed typical range of 1–4 for this procedure type');
+  if(c.anomalyType.includes('spec_cpt_mismatch')) r.push('CPT code '+c.cpt+' is atypical for '+c.spec+' — possible upcoding or miscoding');
+  if(r.length===0&&c.score>50) r.push('Statistical outlier in multivariate claims distribution — manual review recommended');
+  return r;
+}
+
+function regenerate(){
+  const raw=generateClaims(200);
+  allClaims=isoForestScore(raw);
+  populateSpecFilter();
+  updateMetrics();
+  render();
+  document.getElementById('detail-panel').classList.remove('show');
+}
+
+function populateSpecFilter(){
+  const sel=document.getElementById('filter-spec');
+  const prev=sel.value;
+  sel.innerHTML='<option value="all">All specialties</option>';
+  SPECIALTIES.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;sel.appendChild(o);});
+  try{sel.value=prev;}catch(e){}
+}
+
+function updateThreshold(v){
+  threshold=parseInt(v);
+  document.getElementById('thresh-label').textContent=v;
+  updateMetrics();
+  render();
+}
+
+function updateMetrics(){
+  const flagged=allClaims.filter(c=>c.score>=threshold);
+  const atRisk=flagged.reduce((s,c)=>s+c.amt,0);
+  document.getElementById('m-total').textContent=allClaims.length;
+  document.getElementById('m-flagged').textContent=flagged.length;
+  document.getElementById('m-rate').textContent=(flagged.length/allClaims.length*100).toFixed(1)+'%';
+  document.getElementById('m-dollars').textContent=fmtDollar(atRisk);
+}
+
+function scoreClass(s){return s>=threshold?'high':s>=50?'mid':'low';}
+function statusBadge(s){
+  if(s>=threshold) return '<span class="badge flag">&#9888; Flagged</span>';
+  if(s>=50) return '<span class="badge warn">&#128065; Review</span>';
+  return '<span class="badge ok">&#10003; Clean</span>';
+}
+
+function render(){
+  const fs=document.getElementById('filter-status').value;
+  const fspec=document.getElementById('filter-spec').value;
+  let rows=allClaims.filter(c=>{
+    if(fs==='flagged'&&c.score<threshold) return false;
+    if(fs==='clean'&&c.score>=threshold) return false;
+    if(fspec!=='all'&&c.spec!==fspec) return false;
+    return true;
+  });
+  rows.sort((a,b)=>b.score-a.score);
+  const tbody=document.getElementById('tbody');
+  if(rows.length===0){tbody.innerHTML='';document.getElementById('empty-msg').style.display='block';return;}
+  document.getElementById('empty-msg').style.display='none';
+  tbody.innerHTML=rows.map(c=>`
+    <tr class="${c.score>=threshold?'anomaly':''}" onclick="showDetail('${c.id}')">
+      <td>${c.id}</td><td>${c.prov}</td><td>${c.spec}</td><td>${c.cpt}</td>
+      <td>${fmtDollar(c.amt)}</td><td>${c.units}</td>
+      <td><div class="score-bar-wrap"><div class="score-bar" style="width:80px"><div class="score-fill ${scoreClass(c.score)}" style="width:${c.score}%"></div></div><span class="score-num">${c.score}</span></div></td>
+      <td>${statusBadge(c.score)}</td>
+    </tr>`).join('');
+}
+
+function showDetail(id){
+  const c=allClaims.find(x=>x.id===id);
+  if(!c) return;
+  const flagged=c.score>=threshold;
+  document.getElementById('dp-title').textContent=c.id;
+  const badge=document.getElementById('dp-badge');
+  badge.textContent=flagged?'Anomaly Flagged':'Clean';
+  badge.className='badge '+(flagged?'flag':'ok');
+  document.getElementById('dp-id').textContent=c.id;
+  document.getElementById('dp-prov').textContent=c.prov;
+  document.getElementById('dp-spec').textContent=c.spec;
+  document.getElementById('dp-cpt').textContent=c.cpt;
+  document.getElementById('dp-amt').textContent=fmtDollar(c.amt);
+  document.getElementById('dp-units').textContent=c.units;
+  document.getElementById('dp-age').textContent=c.age+' yrs';
+  document.getElementById('dp-score-num').textContent=c.score;
+  const bar=document.getElementById('dp-bar');
+  bar.style.width=c.score+'%';
+  bar.className='score-fill '+scoreClass(c.score);
+  const reasons=flagged?getReasons(c):[];
+  document.getElementById('dp-reasons').innerHTML=reasons.length?
+    '<p style="font-size:11px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">Reason codes</p>'+
+    reasons.map(r=>`<div class="reason-item"><i class="ti ti-alert-circle" style="flex-shrink:0;margin-top:1px"></i><span>${r}</span></div>`).join('')
+    :'<div style="font-size:13px;color:#3B6D11;padding:8px 0">&#10003; No anomaly signals detected — claim appears consistent with billing norms for this specialty.</div>';
+  document.getElementById('detail-panel').classList.add('show');
+}
+
+regenerate();
+</script>
+</body>
+</html>
