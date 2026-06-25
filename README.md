@@ -55,6 +55,6 @@ The report covers:
 
 ## About
 
-Karuna Venkatesh · [LinkedIn](https://www.linkedin.com/in/YOUR-LINKEDIN-HERE) · karunavenkatesh@nyu.edu
+Karuna Venkatesh · [LinkedIn](https://www.linkedin.com/in/karuna-v-8a41b1251/) 
 
 NYU Tandon School of Engineering · Brooklyn, NY · Class of 2027
